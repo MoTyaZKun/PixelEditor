@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Редактор небольших пиксельных рисунков с галереей проектов и экспортом в PNG.">
+  <title>Пиксельный редактор</title>
+  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="./js/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-content">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <h1>Пиксельный редактор</h1>
+      </div>
+      <button id="open-settings" type="button" aria-haspopup="dialog" aria-controls="settings-dialog">Настройки</button>
+    </div>
+  </header>
+
+  <main class="editor">
+    <aside class="tools-panel" aria-label="Инструменты рисования">
+      <section>
+        <h2>Инструменты</h2>
+        <div class="tools" role="group" aria-label="Инструмент">
+          <button type="button" data-tool="pencil" aria-pressed="true"><span class="tool-icon pencil" aria-hidden="true"></span>Карандаш</button>
+          <button type="button" data-tool="eraser" aria-pressed="false"><span class="tool-icon eraser" aria-hidden="true"></span>Ластик</button>
+          <button type="button" data-tool="fill" aria-pressed="false"><span class="tool-icon fill" aria-hidden="true"></span>Заливка</button>
+        </div>
+      </section>
+
+      <section class="palette-section">
+        <h2>Палитра</h2>
+        <div class="palette" id="palette" role="group" aria-label="Готовые цвета">
+          <button type="button" style="--swatch: #22232b" data-color="#22232b" aria-label="Графитовый" aria-pressed="true"></button>
+          <button type="button" style="--swatch: #707584" data-color="#707584" aria-label="Серый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #c9cdd5" data-color="#c9cdd5" aria-label="Светло-серый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #ffffff" data-color="#ffffff" aria-label="Белый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #ca313b" data-color="#ca313b" aria-label="Красный" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #ee7b28" data-color="#ee7b28" aria-label="Оранжевый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #f2bf2c" data-color="#f2bf2c" aria-label="Жёлтый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #829e32" data-color="#829e32" aria-label="Оливковый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #22a477" data-color="#22a477" aria-label="Зелёный" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #27a8b7" data-color="#27a8b7" aria-label="Бирюзовый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #3974da" data-color="#3974da" aria-label="Синий" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #594bc6" data-color="#594bc6" aria-label="Индиго" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #8b52b3" data-color="#8b52b3" aria-label="Фиолетовый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #d94d8c" data-color="#d94d8c" aria-label="Розовый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #835037" data-color="#835037" aria-label="Коричневый" aria-pressed="false"></button>
+          <button type="button" style="--swatch: #e6b38d" data-color="#e6b38d" aria-label="Песочный" aria-pressed="false"></button>
+        </div>
+        <label class="custom-color" for="custom-color">
+          <input id="custom-color" type="color" value="#22232b">
+          <span>Свой цвет <output id="color-value" for="custom-color">#22232B</output></span>
+        </label>
+      </section>
+    </aside>
+
+    <section class="workspace" aria-labelledby="workspace-title">
+      <div class="workspace-header">
+        <h2 id="workspace-title">Холст</h2>
+        <div class="sizes" role="group" aria-label="Размер холста">
+          <button type="button" data-size="16" aria-pressed="true">16 × 16</button>
+          <button type="button" data-size="32" aria-pressed="false">32 × 32</button>
+        </div>
+      </div>
+
+      <div class="canvas-surround">
+        <div id="board" class="board">
+          <canvas id="canvas" width="16" height="16" tabindex="0" aria-label="Холст 16 на 16 клеток" aria-describedby="canvas-help">Для рисования нужен браузер с поддержкой Canvas.</canvas>
+          <span class="grid-overlay" aria-hidden="true"></span>
+          <span id="keyboard-cell" class="keyboard-cell" aria-hidden="true" hidden></span>
+        </div>
+        <p id="canvas-help" class="visually-hidden">Стрелки перемещают курсор. Пробел или Enter применяет выбранный инструмент.</p>
+      </div>
+
+      <div class="workspace-footer">
+        <div class="history" role="group" aria-label="История действий">
+          <button id="undo" type="button" disabled>Отменить</button>
+          <button id="redo" type="button" disabled>Повторить</button>
+        </div>
+        <div class="canvas-actions">
+          <button id="clear" type="button" disabled>Очистить</button>
+          <button id="export" class="primary" type="button" disabled>Скачать PNG</button>
+        </div>
+        <span id="canvas-status" class="canvas-status muted" role="status">Новый рисунок</span>
+      </div>
+    </section>
+
+    <aside class="projects-panel" aria-labelledby="projects-title">
+      <h2 id="projects-title">Проекты</h2>
+      <form id="save-form">
+        <label for="project-name">Название рисунка</label>
+        <input id="project-name" type="text" maxlength="60" placeholder="Например, Луна" required>
+        <button id="save" class="save-button" type="submit" disabled>Сохранить</button>
+      </form>
+      <div class="gallery">
+        <h3>Галерея</h3>
+        <p id="gallery-status" class="muted" role="status"></p>
+        <p id="gallery-empty" class="muted">Сохранённых рисунков пока нет.</p>
+        <ul id="project-list" class="project-list"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">Настройки</h2>
+    <fieldset>
+      <legend>Тема интерфейса</legend>
+      <div class="setting-options">
+        <label><input type="radio" name="theme" value="system" checked>Как в системе</label>
+        <label><input type="radio" name="theme" value="light">Светлая</label>
+        <label><input type="radio" name="theme" value="dark">Тёмная</label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Фон предпросмотра холста</legend>
+      <div class="background-options">
+        <label class="background-option" title="Белый">
+          <input class="visually-hidden" type="radio" name="background" value="white" aria-label="Белый" checked>
+          <span class="background-preview" data-canvas-background="white" aria-hidden="true"></span>
+        </label>
+        <label class="background-option" title="Серый">
+          <input class="visually-hidden" type="radio" name="background" value="gray" aria-label="Серый">
+          <span class="background-preview" data-canvas-background="gray" aria-hidden="true"></span>
+        </label>
+        <label class="background-option" title="Тёмный">
+          <input class="visually-hidden" type="radio" name="background" value="dark" aria-label="Тёмный">
+          <span class="background-preview" data-canvas-background="dark" aria-hidden="true"></span>
+        </label>
+        <label class="background-option" title="AMOLED">
+          <input class="visually-hidden" type="radio" name="background" value="amoled" aria-label="AMOLED, чистый чёрный">
+          <span class="background-preview" data-canvas-background="amoled" aria-hidden="true"></span>
+        </label>
+        <label class="background-option" title="Светлый шахматный">
+          <input class="visually-hidden" type="radio" name="background" value="checker" aria-label="Светлый шахматный">
+          <span class="background-preview" data-canvas-background="checker" aria-hidden="true"></span>
+        </label>
+        <label class="background-option" title="Тёмный шахматный">
+          <input class="visually-hidden" type="radio" name="background" value="dark-checker" aria-label="Тёмный шахматный">
+          <span class="background-preview" data-canvas-background="dark-checker" aria-hidden="true"></span>
+        </label>
+      </div>
+    </fieldset>
+    <p id="settings-status" class="muted" role="status" hidden></p>
+    <form method="dialog" class="dialog-actions">
+      <button class="primary" autofocus>Готово</button>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-message"></p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" autofocus>Отмена</button>
+      <button id="confirm-action" class="primary" value="confirm">Продолжить</button>
+    </form>
+  </dialog>
+</body>
+</html>
