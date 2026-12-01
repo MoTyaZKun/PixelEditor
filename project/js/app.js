@@ -556,6 +556,23 @@ confirmDialog.querySelector("form").addEventListener("submit", (event) => {
 confirmDialog.addEventListener("cancel", () => { pendingConfirmation = null; });
 
 undoButton.addEventListener("click", () => restoreSnapshot(undoHistory, redoHistory));
+document.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  const isUndoShortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey &&
+    (key === "z" || (key === "я" && event.code === "KeyZ"));
+  if (!isUndoShortcut || event.defaultPrevented || event.isComposing ||
+      undoButton.disabled || stroke || confirmDialog.open || settingsDialog.open) {
+    return;
+  }
+
+  const target = event.target;
+  if (target instanceof HTMLElement && (target.isContentEditable || target.matches("input, textarea, select"))) {
+    return;
+  }
+
+  event.preventDefault();
+  undoButton.click();
+});
 redoButton.addEventListener("click", () => restoreSnapshot(redoHistory, undoHistory));
 clearButton.addEventListener("click", () => {
   if (stroke) {
