@@ -556,12 +556,24 @@ confirmDialog.querySelector("form").addEventListener("submit", (event) => {
 confirmDialog.addEventListener("cancel", () => { pendingConfirmation = null; });
 
 undoButton.addEventListener("click", () => restoreSnapshot(undoHistory, redoHistory));
+redoButton.addEventListener("click", () => restoreSnapshot(redoHistory, undoHistory));
 document.addEventListener("keydown", (event) => {
+  if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.defaultPrevented ||
+      event.isComposing || stroke || confirmDialog.open || settingsDialog.open) {
+    return;
+  }
+
   const key = event.key.toLowerCase();
-  const isUndoShortcut = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey &&
-    (key === "z" || (key === "я" && event.code === "KeyZ"));
-  if (!isUndoShortcut || event.defaultPrevented || event.isComposing ||
-      undoButton.disabled || stroke || confirmDialog.open || settingsDialog.open) {
+  const isZ = key === "z" || (key === "я" && event.code === "KeyZ");
+  const isCtrlY = event.ctrlKey && !event.metaKey && !event.shiftKey &&
+    (key === "y" || (key === "н" && event.code === "KeyY"));
+  let action;
+  if (isZ) {
+    action = event.shiftKey ? redoButton : undoButton;
+  } else if (isCtrlY) {
+    action = redoButton;
+  }
+  if (!action || action.disabled) {
     return;
   }
 
@@ -571,9 +583,8 @@ document.addEventListener("keydown", (event) => {
   }
 
   event.preventDefault();
-  undoButton.click();
+  action.click();
 });
-redoButton.addEventListener("click", () => restoreSnapshot(redoHistory, undoHistory));
 clearButton.addEventListener("click", () => {
   if (stroke) {
     return;
