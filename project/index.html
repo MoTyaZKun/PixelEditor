@@ -32,28 +32,30 @@
           <button type="button" data-size="16" aria-pressed="true">16 × 16</button>
           <button type="button" data-size="32" aria-pressed="false">32 × 32</button>
         </div>
-        <div class="history" role="group" aria-label="История действий">
-          <button id="undo" type="button" aria-label="Отменить" aria-keyshortcuts="Control+Z Meta+Z" title="Отменить (Ctrl+Z или ⌘Z)" disabled><img class="icon" src="./assets/icons/undo.svg" alt=""><span class="toolbar-label">Отменить</span></button>
-          <button id="redo" type="button" aria-label="Повторить" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Повторить (Ctrl+Y, Ctrl+Shift+Z или ⌘⇧Z)" disabled><img class="icon" src="./assets/icons/redo.svg" alt=""><span class="toolbar-label">Повторить</span></button>
-        </div>
-        <div class="save-control">
-          <button id="open-save" type="button" aria-label="Сохранить рисунок" title="Сохранить рисунок" aria-haspopup="dialog" aria-controls="save-options" aria-expanded="false" disabled><img class="icon" src="./assets/icons/save.svg" alt=""></button>
-          <dialog class="save-flyout" id="save-options" aria-labelledby="save-title">
-            <div class="panel-header">
-              <h2 id="save-title">Сохранить рисунок</h2>
-              <button class="panel-close" type="button" aria-label="Закрыть сохранение" title="Закрыть сохранение"><img class="icon" src="./assets/icons/close.svg" alt=""></button>
-            </div>
-            <form id="save-form">
-              <label for="project-name">Название рисунка</label>
-              <input id="project-name" type="text" maxlength="60" required autofocus>
-              <p id="save-error" class="muted" role="status" hidden></p>
-              <button id="save" class="save-button" type="submit" disabled>Сохранить</button>
-            </form>
-          </dialog>
-        </div>
-        <div class="canvas-actions" role="group" aria-label="Действия с холстом">
-          <button id="clear" type="button" aria-label="Очистить холст" title="Очистить холст" disabled><img class="icon" src="./assets/icons/trash.svg" alt=""></button>
-          <button id="export" class="primary" type="button" aria-label="Скачать PNG" title="Скачать PNG" disabled><img class="icon" src="./assets/icons/download.svg" alt=""></button>
+        <div class="toolbar-edit-actions">
+          <div class="history" role="group" aria-label="История действий">
+            <button id="undo" type="button" aria-label="Отменить" aria-keyshortcuts="Control+Z Meta+Z" title="Отменить (Ctrl+Z или ⌘Z)" disabled><img class="icon" src="./assets/icons/undo.svg" alt=""><span class="toolbar-label">Отменить</span></button>
+            <button id="redo" type="button" aria-label="Повторить" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Повторить (Ctrl+Y, Ctrl+Shift+Z или ⌘⇧Z)" disabled><img class="icon" src="./assets/icons/redo.svg" alt=""><span class="toolbar-label">Повторить</span></button>
+          </div>
+          <div class="save-control">
+            <button id="open-save" type="button" aria-label="Сохранить рисунок" title="Сохранить рисунок" aria-haspopup="dialog" aria-controls="save-options" aria-expanded="false" disabled><img class="icon" src="./assets/icons/save.svg" alt=""></button>
+            <dialog class="save-flyout" id="save-options" aria-labelledby="save-title">
+              <div class="panel-header">
+                <h2 id="save-title">Сохранить рисунок</h2>
+                <button class="panel-close" type="button" aria-label="Закрыть сохранение" title="Закрыть сохранение"><img class="icon" src="./assets/icons/close.svg" alt=""></button>
+              </div>
+              <form id="save-form">
+                <label for="project-name">Название рисунка</label>
+                <input id="project-name" type="text" maxlength="60" required autofocus>
+                <p id="save-error" class="muted" role="status" hidden></p>
+                <button id="save" class="save-button" type="submit" disabled>Сохранить</button>
+              </form>
+            </dialog>
+          </div>
+          <div class="canvas-actions" role="group" aria-label="Действия с холстом">
+            <button id="clear" type="button" aria-label="Очистить холст" title="Очистить холст" disabled><img class="icon" src="./assets/icons/trash.svg" alt=""></button>
+            <button id="export" class="primary" type="button" aria-label="Скачать PNG" title="Скачать PNG" disabled><img class="icon" src="./assets/icons/download.svg" alt=""></button>
+          </div>
         </div>
         <button id="open-settings" type="button" aria-label="Настройки" title="Настройки" aria-haspopup="dialog" aria-controls="settings-dialog"><img class="icon" src="./assets/icons/settings.svg" alt=""></button>
       </div>
@@ -116,16 +118,25 @@
       <h2 id="workspace-title" class="visually-hidden">Холст</h2>
 
       <div class="canvas-surround">
-        <div id="board" class="board" data-symmetry="none">
-          <canvas id="canvas" width="16" height="16" tabindex="0" aria-label="Холст 16 на 16 клеток" aria-describedby="canvas-help">Для рисования нужен браузер с поддержкой Canvas.</canvas>
-          <canvas id="shape-preview" class="shape-preview" width="16" height="16" aria-hidden="true"></canvas>
-          <canvas id="canvas-display" class="canvas-display" aria-hidden="true"></canvas>
-          <span class="symmetry-axes" aria-hidden="true"></span>
-          <span id="keyboard-cell" class="keyboard-cell" aria-hidden="true" hidden></span>
+        <div id="canvas-viewport" class="canvas-viewport">
+          <div id="board" class="board" data-symmetry="none">
+            <canvas id="canvas" width="16" height="16" tabindex="0" aria-label="Холст 16 на 16 клеток" aria-describedby="canvas-help">Для рисования нужен браузер с поддержкой Canvas.</canvas>
+            <canvas id="shape-preview" class="shape-preview" width="16" height="16" aria-hidden="true"></canvas>
+            <canvas id="canvas-display" class="canvas-display" aria-hidden="true"></canvas>
+            <span class="symmetry-axes" aria-hidden="true"></span>
+            <span id="keyboard-cell" class="keyboard-cell" aria-hidden="true" hidden></span>
+          </div>
         </div>
         <button id="canvas-resize" class="canvas-resize" type="button" aria-label="Масштаб холста" aria-describedby="canvas-resize-help" title="Перетащите для изменения масштаба. Двойной щелчок сбрасывает масштаб."><img class="icon" src="./assets/icons/resize.svg" alt="" draggable="false"></button>
         <p id="canvas-resize-help" class="visually-hidden">Стрелки изменяют масштаб холста. Enter или пробел возвращают обычный масштаб.</p>
         <p id="canvas-help" class="visually-hidden">Стрелки перемещают курсор. Пробел или Enter применяет инструмент. Для линии, квадрата и круга с автоматическим радиусом укажите начальную и конечную клетку двумя нажатиями. Для круга первая клетка задаёт центр. Escape отменяет построение фигуры.</p>
+      </div>
+
+      <div class="mobile-zoom" role="group" aria-label="Масштаб холста">
+        <button id="zoom-out" type="button" aria-label="Уменьшить масштаб" disabled><img class="icon" src="./assets/icons/minus.svg" alt=""></button>
+        <button id="zoom-reset" type="button" aria-label="Вернуть масштаб 100%" disabled>100%</button>
+        <button id="zoom-in" type="button" aria-label="Увеличить масштаб"><img class="icon" src="./assets/icons/plus.svg" alt=""></button>
+        <button id="pan-canvas" type="button" aria-label="Перемещать холст" title="Перемещать холст" aria-pressed="false" disabled><img class="icon" src="./assets/icons/pan.svg" alt=""></button>
       </div>
 
       <p id="canvas-status" class="muted visually-hidden" role="status">Новый рисунок</p>

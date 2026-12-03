@@ -147,7 +147,7 @@ button:disabled {
   padding: 8px 12px;
 }
 
-.drawing-controls, .toolbar-actions, .symmetry-controls, .history {
+.drawing-controls, .toolbar-actions, .toolbar-edit-actions, .symmetry-controls, .history {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -263,10 +263,10 @@ button:disabled .icon {
   --canvas-padding: clamp(8px, 1.5vw, 14px);
   --workspace-max-width: calc(var(--board-max-width) + 2 * var(--canvas-padding) + 2px);
   display: grid;
+  min-height: calc(100dvh - var(--toolbar-height, 56px));
   grid-template-columns: minmax(var(--rail-width), 1fr) minmax(0, var(--workspace-max-width)) minmax(var(--rail-width), 1fr);
   align-items: start;
   gap: clamp(18px, 2.7vw, 38px);
-  padding-bottom: var(--editor-bottom-padding);
 }
 
 .tools-panel, .projects-panel {
@@ -533,7 +533,9 @@ button:disabled .icon {
 }
 
 .workspace {
+  align-self: center;
   min-width: 0;
+  padding-block: var(--editor-bottom-padding);
 }
 
 .sizes, .canvas-actions, .dialog-actions {
@@ -566,6 +568,15 @@ button:disabled .icon {
   border: 1px solid var(--border);
   border-radius: 0 0 12px 12px;
   background: var(--soft);
+}
+
+.canvas-viewport {
+  width: 100%;
+  min-width: 0;
+}
+
+.mobile-zoom {
+  display: none;
 }
 
 .canvas-resize {
@@ -602,6 +613,7 @@ button:disabled .icon {
   --cell-size: calc(100% / var(--grid-size));
   position: relative;
   width: min(100%, var(--board-max-width));
+  margin-inline: auto;
   aspect-ratio: 1;
   background-color: var(--drawing-background);
   box-shadow: 0 0 0 1px var(--board-border);
@@ -957,11 +969,198 @@ dialog::backdrop {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 600px) {
+  .top-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 5px 6px;
+    padding: 5px 8px;
+  }
+
+  .toolbar-actions {
+    display: contents;
+  }
+
+  .toolbar-edit-actions {
+    grid-area: 2 / 2 / 3 / 4;
+    justify-self: end;
+  }
+
+  .toolbar-edit-actions, .drawing-controls, .history, .canvas-actions, .symmetry-controls {
+    gap: 4px;
+  }
+
+  .drawing-controls {
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+
+  .top-toolbar button:is(.history *, .canvas-actions *, .symmetry-controls *, #open-save, #open-settings) {
+    width: clamp(29px, 8.5vw, 36px);
+    min-width: 0;
+    min-height: 36px;
+    padding: 0;
+  }
+
+  .top-toolbar .toolbar-label {
+    display: none;
+  }
+
+  .top-toolbar #open-settings {
+    grid-area: 1 / 3;
+  }
+
+  .top-toolbar .sizes {
+    grid-area: 2 / 1 / 3 / 3;
+    justify-self: start;
+    gap: 2px;
+    padding: 2px;
+  }
+
+  .top-toolbar .sizes button {
+    min-height: 32px;
+    padding: 2px 6px;
+    font-size: .75rem;
+  }
+
+  .active-tool {
+    flex-basis: 30px;
+  }
+
+  #circle-radius {
+    width: 58px;
+  }
+
   .editor {
-    --rail-width: 48px;
-    --rail-padding: 3px;
-    column-gap: 10px;
+    --projects-button-width: clamp(34px, 11vw, 48px);
+    --mobile-bar-height: calc(53px + env(safe-area-inset-bottom));
+    --mobile-canvas-limit: max(88px, calc(100dvh - var(--toolbar-height, 90px) - var(--mobile-bar-height) - 50px - 2 * var(--canvas-padding)));
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: var(--mobile-bar-height);
+  }
+
+  .tools-panel, .projects-panel {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    height: var(--mobile-bar-height);
+    margin: 0;
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+
+  .tools-panel {
+    right: var(--projects-button-width);
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 1fr);
+    gap: 2px;
+    width: auto;
+    border-right: 0;
+  }
+
+  .projects-panel {
+    width: var(--projects-button-width);
+  }
+
+  .tools {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .tools button, .panel-toggle {
+    min-height: 44px;
+  }
+
+  .tool-disclosure {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .current-swatch {
+    width: min(28px, calc(100% - 4px));
+  }
+
+  .workspace {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: calc(100dvh - var(--toolbar-height, 90px) - var(--mobile-bar-height));
+    padding: 0 8px 46px;
+  }
+
+  .canvas-surround {
+    width: 100%;
+    margin-top: 0;
+  }
+
+  .canvas-viewport {
+    max-height: var(--mobile-canvas-limit);
+    overflow: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
+
+  .board {
+    width: calc(min(100%, var(--mobile-canvas-limit)) * var(--mobile-zoom, 1));
+  }
+
+  .canvas-viewport.is-panning #canvas {
+    cursor: grab;
+  }
+
+  .canvas-resize {
+    display: none;
+  }
+
+  .mobile-zoom {
+    display: flex;
+    position: absolute;
+    inset: auto 0 6px;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .mobile-zoom button {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    padding: 4px 8px;
+  }
+
+  .mobile-zoom button[aria-pressed="true"] {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+  }
+}
+
+@media (min-width: 760px) and (pointer: coarse) and (max-height: 600px) {
+  .top-toolbar {
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+  }
+
+  .top-toolbar .sizes {
+    grid-area: 1 / 3;
+  }
+
+  .toolbar-edit-actions {
+    grid-area: 1 / 4;
+  }
+
+  .top-toolbar #open-settings {
+    grid-area: 1 / 5;
+  }
+}
+
+@media (max-width: 350px) {
+  .toolbar-edit-actions, .history, .canvas-actions {
+    gap: 2px;
+  }
+
+  .top-toolbar .sizes button {
+    padding-inline: 3px;
+    font-size: .7rem;
   }
 }
 

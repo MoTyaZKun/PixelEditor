@@ -35,6 +35,11 @@ const board = document.getElementById("board");
 const editor = board.closest(".editor");
 const toolbar = document.querySelector(".site-header");
 const canvasResize = document.getElementById("canvas-resize");
+const canvasViewport = document.getElementById("canvas-viewport");
+const zoomIn = document.getElementById("zoom-in");
+const zoomOut = document.getElementById("zoom-out");
+const zoomReset = document.getElementById("zoom-reset");
+const panCanvas = document.getElementById("pan-canvas");
 const keyboardCell = document.getElementById("keyboard-cell");
 const canvasStatus = document.getElementById("canvas-status");
 const undoButton = document.getElementById("undo");
@@ -94,6 +99,10 @@ let recentColors = readRecentColors();
 let currentProject = null;
 let stroke = null;
 let canvasResizeDrag = null;
+let mobileZoom = 1;
+const canvasTouches = new Map();
+let lastPinch = null;
+let pendingTouchTool = null;
 let displayFrame = null;
 let keyboardShape = null;
 let keyboardPosition = { x: 0, y: 0 };
@@ -831,6 +840,7 @@ for (const button of toolButtons) {
   button.addEventListener("click", () => {
     cancelKeyboardShape();
     activeTool = button.dataset.tool;
+    setCanvasPanning(false);
     board.dataset.tool = activeTool;
     activeToolIcon.src = button.querySelector("img").getAttribute("src");
     activeToolIcon.alt = button.getAttribute("aria-label");
@@ -906,7 +916,14 @@ function syncEditorPanelMode() {
 
 document.addEventListener("pointerdown", closeEditorPanelsFromOutside);
 document.addEventListener("focusin", closeEditorPanelsFromOutside);
-mobilePanels.addEventListener("change", syncEditorPanelMode);
+mobilePanels.addEventListener("change", () => {
+  if (!mobilePanels.matches) {
+    setCanvasPanning(false);
+    canvasTouches.clear();
+    lastPinch = null;
+  }
+  syncEditorPanelMode();
+});
 confirmDialog.addEventListener("close", syncEditorPanelMode);
 projectsOptions.addEventListener("close", () => restoreProjectsToggle(true));
 for (const [panel, toggle] of editorPanels) {
@@ -1048,8 +1065,111 @@ canvasResize.addEventListener("keydown", (event) => {
   setCanvasDisplaySize(board.getBoundingClientRect().width + (x - y) * CANVAS_DISPLAY_STEP);
 });
 
+canvasViewport.addEventListener("wheel", (event) => {
+  if (mobilePanels.matches || stroke || event.ctrlKey || event.metaKey || event.deltaY === 0 || !canvasResize.getClientRects().length) {
+    return;
+  }
+  event.preventDefault();
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
+    event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? canvasViewport.clientHeight : 1;
+  setCanvasDisplaySize(board.getBoundingClientRect().width * Math.exp(-event.deltaY * unit / 600));
+}, { passive: false });
+
+function setCanvasPanning(enabled) {
+  canvasViewport.classList.toggle("is-panning", enabled);
+  panCanvas.setAttribute("aria-pressed", enabled);
+}
+
+function setMobileZoom(zoom, from, to = from) {
+  if (stroke) {
+    return;
+  }
+  const viewport = canvasViewport.getBoundingClientRect();
+  const before = board.getBoundingClientRect();
+  const center = { x: viewport.left + viewport.width / 2, y: viewport.top + viewport.height / 2 };
+  const source = from ?? center;
+  const target = to ?? center;
+  const relativeX = (source.x - before.left) / before.width;
+  const relativeY = (source.y - before.top) / before.height;
+  mobileZoom = Math.min(3, Math.max(1, zoom));
+  editor.style.setProperty("--mobile-zoom", mobileZoom);
+  const after = board.getBoundingClientRect();
+  canvasViewport.scrollLeft += after.left + relativeX * after.width - target.x;
+  canvasViewport.scrollTop += after.top + relativeY * after.height - target.y;
+
+  zoomReset.textContent = Math.round(mobileZoom * 100) + "%";
+  zoomReset.setAttribute("aria-label", "Масштаб " + zoomReset.textContent + ". Сбросить");
+  zoomOut.disabled = zoomReset.disabled = panCanvas.disabled = mobileZoom === 1;
+  zoomIn.disabled = mobileZoom === 3;
+  if (panCanvas.disabled) {
+    setCanvasPanning(false);
+  }
+}
+
+zoomIn.addEventListener("click", () => setMobileZoom(mobileZoom + 0.5));
+zoomOut.addEventListener("click", () => setMobileZoom(mobileZoom - 0.5));
+zoomReset.addEventListener("click", () => setMobileZoom(1));
+panCanvas.addEventListener("click", () => setCanvasPanning(!canvasViewport.classList.contains("is-panning")));
+
+function getPinch() {
+  const [first, second] = canvasTouches.values();
+  return {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+    distance: Math.max(1, Math.hypot(first.x - second.x, first.y - second.y)),
+  };
+}
+
+canvasViewport.addEventListener("pointerdown", (event) => {
+  if (!mobilePanels.matches || event.pointerType !== "touch") {
+    return;
+  }
+  canvasTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (canvasViewport.classList.contains("is-panning") || canvasTouches.size > 1 || event.target !== canvas) {
+    canvasViewport.setPointerCapture(event.pointerId);
+  }
+  if (canvasTouches.size === 2) {
+    pendingTouchTool = null;
+    if (stroke && canvasTouches.has(stroke.pointerId)) {
+      pixels = stroke.before;
+      stroke = null;
+      renderPixels(context, pixels, size);
+      clearShapePreview();
+    }
+    lastPinch = getPinch();
+  }
+}, true);
+
+window.addEventListener("pointermove", (event) => {
+  const previous = canvasTouches.get(event.pointerId);
+  if (!previous) {
+    return;
+  }
+  const next = { x: event.clientX, y: event.clientY };
+  canvasTouches.set(event.pointerId, next);
+  if (lastPinch) {
+    const pinch = getPinch();
+    setMobileZoom(mobileZoom * pinch.distance / lastPinch.distance, lastPinch, pinch);
+    lastPinch = pinch;
+  } else if (canvasViewport.classList.contains("is-panning")) {
+    canvasViewport.scrollLeft += previous.x - next.x;
+    canvasViewport.scrollTop += previous.y - next.y;
+  }
+});
+
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  window.addEventListener(type, (event) => {
+    if (canvasTouches.delete(event.pointerId)) {
+      lastPinch = canvasTouches.size >= 2 ? getPinch() : null;
+    }
+    if (pendingTouchTool?.pointerId === event.pointerId) {
+      pendingTouchTool = null;
+    }
+  });
+}
+
 canvas.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary || event.button !== 0 || stroke) {
+  if (!event.isPrimary || event.button !== 0 || stroke || lastPinch || canvasViewport.classList.contains("is-panning")) {
     return;
   }
   const cell = cellAt(event);
@@ -1062,7 +1182,12 @@ canvas.addEventListener("pointerdown", (event) => {
   keyboardPosition = cell;
   const style = drawingStyle();
   if (style.tool === "fill" || style.tool === "eyedropper") {
-    useToolAt(cell, style);
+    if (canvasTouches.has(event.pointerId)) {
+      pendingTouchTool = { pointerId: event.pointerId, cell, style };
+      canvas.setPointerCapture(event.pointerId);
+    } else {
+      useToolAt(cell, style);
+    }
     return;
   }
   stroke = {
@@ -1081,6 +1206,11 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 canvas.addEventListener("pointermove", continueStroke);
 canvas.addEventListener("pointerup", (event) => {
+  if (pendingTouchTool?.pointerId === event.pointerId) {
+    const { cell, style } = pendingTouchTool;
+    pendingTouchTool = null;
+    useToolAt(cell, style);
+  }
   continueStroke(event);
   finishStroke(event.pointerId, true);
 });
@@ -1105,6 +1235,9 @@ function applyKeyboardTool() {
 }
 
 canvas.addEventListener("keydown", (event) => {
+  if (canvasViewport.classList.contains("is-panning")) {
+    return;
+  }
   if (event.key === "Escape") {
     if (keyboardShape) {
       cancelKeyboardShape();
