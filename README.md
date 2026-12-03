@@ -37,4 +37,3 @@ HTML и CSS отвечают за интерфейс. JavaScript управля�
 ## Сайт и репозиторий
 
 - [Открыть редактор на GitHub Pages](https://motyazkun.github.io/PixelEditor/)
-- [MoTyaZKun/PixelEditor на GitHub](https://github.com/MoTyaZKun/PixelEditor)
