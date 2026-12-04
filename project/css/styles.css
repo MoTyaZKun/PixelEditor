@@ -533,9 +533,7 @@ button:disabled .icon {
 }
 
 .workspace {
-  align-self: center;
   min-width: 0;
-  padding-block: var(--editor-bottom-padding);
 }
 
 .sizes, .canvas-actions, .dialog-actions {
